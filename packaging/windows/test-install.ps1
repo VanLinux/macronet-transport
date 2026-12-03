@@ -17,7 +17,18 @@ if ((Get-Item $exe).VersionInfo.ProductVersion -ne $ExpectedVersion) {
     throw "El ejecutable no corresponde a MacroNet $ExpectedVersion"
 }
 $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'MacroNet Transport.lnk'
-if (-not (Test-Path $shortcut)) { throw 'No se creó el acceso directo' }
+$menuShortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'MacroNet Transport\MacroNet Transport.lnk'
+$icon = Join-Path $installDir 'MacroNet.ico'
+if (-not (Test-Path $icon -PathType Leaf)) { throw 'No se instaló el icono de MacroNet' }
+$shell = New-Object -ComObject WScript.Shell
+foreach ($link in @($shortcut, $menuShortcut)) {
+    if (-not (Test-Path $link)) { throw "Falta el acceso directo $link" }
+    $entry = $shell.CreateShortcut($link)
+    $iconPath = $entry.IconLocation.Split(',')[0].Trim().Trim('"')
+    if ($entry.TargetPath -ne $exe -or $iconPath -ne $icon) {
+        throw "El acceso directo no apunta al ejecutable y al icono de MacroNet: $link"
+    }
+}
 # Sin acceso a los Python/SUMO que pudiera tener la imagen de GitHub.
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
 $env:SUMO_HOME = Join-Path $testRoot 'SUMO externo inexistente'
@@ -50,6 +61,6 @@ $process = Start-Process $uninstall -ArgumentList @('/VERYSILENT', '/SUPPRESSMSG
 if ($process.ExitCode -ne 0) { throw 'Falló la desinstalación' }
 if (Test-Path $exe) { throw 'El ejecutable sigue instalado' }
 if (-not (Test-Path (Join-Path $reportDir 'Práctica México.mnet'))) { throw 'Se perdió el ejercicio del usuario' }
-if (Test-Path $shortcut) { throw 'El acceso directo no se retiró' }
-
-
+if ((Test-Path $shortcut) -or (Test-Path $menuShortcut)) {
+    throw 'Los accesos directos no se retiraron'
+}

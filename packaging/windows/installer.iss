@@ -37,10 +37,9 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Source: "..\..\dist\MacroNet\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\MacroNet Transport"; Filename: "{app}\MacroNet.exe"; WorkingDir: "{userdocs}"
-Name: "{autodesktop}\MacroNet Transport"; Filename: "{app}\MacroNet.exe"; WorkingDir: "{userdocs}"
+Name: "{group}\MacroNet Transport"; Filename: "{app}\MacroNet.exe"; WorkingDir: "{userdocs}"; IconFilename: "{app}\MacroNet.ico"
+Name: "{autodesktop}\MacroNet Transport"; Filename: "{app}\MacroNet.exe"; WorkingDir: "{userdocs}"; IconFilename: "{app}\MacroNet.ico"
 Name: "{group}\Desinstalar MacroNet Transport"; Filename: "{uninstallexe}"
 
 [Run]
 Filename: "{app}\MacroNet.exe"; Description: "Abrir MacroNet Transport"; Flags: nowait postinstall skipifsilent
-

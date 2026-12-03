@@ -10,6 +10,8 @@
 - La rueda desplaza el panel sin alterar controles ni cambiar pestañas.
 - El informe en carta concentra e interpreta los resultados por etapa y conserva
   las matrices en anexos. El archivo UTF-8 no declara inputenc ni fontenc.
+- Instalador para Windows 11 x64 con Python, bibliotecas y SUMO 1.28.0.
+  Incluye un icono de cuatro nodos para el ejecutable y sus accesos directos.
 
 ## 3.3.2 — 2026-10-31
 
@@ -157,5 +159,3 @@ Entrega solicitada como versión 3.0; sucede directamente a 0.2.0.
 La bitácora histórica compartida por el desarrollador conserva el detalle
 documental de conversaciones y decisiones anteriores. Esta bitácora registra
 las versiones del repositorio y no atribuye implementación a propuestas futuras.
-
-
