@@ -68,15 +68,20 @@ def prepare_metadata():
         "VarFileInfo([VarStruct('Translation', [1033, 1200])])])",
         encoding="utf-8",
     )
-    # Icono de escritorio nativo: red vial, sin dependencias externas de diseño.
-    icon = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    # Una ruta con cuatro nodos representa las etapas del modelo de MacroNet.
+    icon = Image.new("RGBA", (256, 256))
     draw = ImageDraw.Draw(icon)
-    draw.rounded_rectangle((6, 6, 250, 250), radius=45, fill="#253b50")
-    points = [(50, 192), (50, 65), (128, 145), (206, 65), (206, 192)]
-    draw.line(points, fill="white", width=14, joint="curve")
-    for x, y in points:
-        draw.ellipse((x - 11, y - 11, x + 11, y + 11), fill="#8fd4d9")
-    icon.save(BUILD / "MacroNet.ico", sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
+    draw.rounded_rectangle((8, 8, 247, 247), radius=48, fill="#113344")
+    draw.rounded_rectangle((16, 16, 239, 239), radius=40, fill="#17465A")
+    nodes = [(48, 173), (95, 81), (153, 151), (206, 78)]
+    draw.line(nodes, fill="#F0FAFC", width=18, joint="curve")
+    for x, y in nodes:
+        draw.ellipse((x - 21, y - 21, x + 21, y + 21), fill="#113344")
+        draw.ellipse((x - 15, y - 15, x + 15, y + 15), fill="#72E2CE")
+    icon.save(
+        BUILD / "MacroNet.ico",
+        sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)],
+    )
     (BUILD / "build-info.json").write_text(
         json.dumps(
             {
@@ -98,6 +103,7 @@ def stage_distribution():
     for name in ("LEEME.txt", "THIRD_PARTY.txt"):
         shutil.copy2(ROOT / "packaging/windows" / name, destination / name)
     shutil.copy2(BUILD / "build-info.json", destination)
+    shutil.copy2(BUILD / "MacroNet.ico", destination)
     licenses = destination / "licenses"
     licenses.mkdir(exist_ok=True)
     shutil.copy2(ROOT / "LICENSE", licenses / "MacroNet-GPL-3.0.txt")

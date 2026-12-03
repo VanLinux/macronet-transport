@@ -33,6 +33,10 @@ def check_installation(parent):
     QMessageBox.warning = failed_dialog
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    initial_tabs = window.centralWidget()
+    if initial_tabs.currentIndex() != 0 or initial_tabs.widget(5).export_button.isEnabled():
+        raise RuntimeError("MacroNet debe abrir en Inicio sin calcular un caso ficticio.")
+    result["checks"].append("blank_start")
     if not window._load_demonstration():
         raise RuntimeError("No se pudo cargar el caso demostrativo.")
     window.show()
@@ -76,7 +80,17 @@ def check_installation(parent):
         QInputDialog.getText = lambda *_a, **_k: ("Prueba de instalación", True)
         QFileDialog.getSaveFileName = lambda *_a, **_k: (str(report_path), "")
         QMessageBox.information = lambda *_a, **_k: None
-        summary._export_tex()
+        file_menu = window.menuBar().actions()[0].menu()
+        export_menu = next(
+            action.menu() for action in file_menu.actions() if action.text() == "Exportar"
+        )
+        export_menu.aboutToShow.emit()
+        report_action = next(
+            action for action in export_menu.actions() if action.text() == "Informe técnico (.tex)…"
+        )
+        if not report_action.isEnabled():
+            raise RuntimeError("El informe no está disponible en Archivo → Exportar.")
+        report_action.trigger()
     finally:
         QInputDialog.getText = original_text
         QFileDialog.getSaveFileName = original_filename
@@ -90,6 +104,8 @@ def check_installation(parent):
         r"\subsection{Matriz OD distribuida}",
         r"\subsection{Matriz de impedancias de distribución}",
     )
+    if r"\usepackage[utf8]{inputenc}" in tex or "{fontenc}" in tex:
+        raise RuntimeError("El informe debe omitir inputenc y fontenc.")
     if not all(text in tex for text in required):
         raise RuntimeError("El informe instalado no contiene las mejoras de la versión actual.")
     if tex.count(r"\begin{tikzpicture}") < 2 or r"\includegraphics" in tex:
@@ -162,4 +178,3 @@ def check_installation(parent):
     window.close()
     app.processEvents()
     return result
-

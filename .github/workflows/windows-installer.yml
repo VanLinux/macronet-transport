@@ -146,8 +146,8 @@ jobs:
             }
             const release = await github.rest.repos.createRelease({
               ...context.repo, tag_name: tag, target_commitish: context.sha,
-              name: `MacroNet ${version} — Windows con SUMO`, prerelease: false,
-              body: `Instalador completo para Windows 11 x64. Incluye Python, bibliotecas y Eclipse SUMO 1.28.0. No requiere comandos ni instalaciones adicionales. Contiene el Resumen y el informe ampliado de la versión ${version}. No incluye LaTeX: los informes .tex se compilan en Overleaf. Se comprobaron automáticamente la versión del ejecutable, instalación, Resumen, exportación, simulación con el SUMO incluido y desinstalación con PATH aislado en Windows Server 2022. Falta la comprobación manual del docente en sus equipos Windows 11. Descargue el archivo terminado en Setup.exe. El instalador no está firmado digitalmente.`
+              name: `MacroNet Transport ${version} — Windows con SUMO`, draft: true,
+              body: `Instalador completo para Windows 11 x64. Incluye Python, bibliotecas y Eclipse SUMO 1.28.0. Descargue el archivo Setup.exe y abra MacroNet desde el icono del escritorio o del menú Inicio. Los informes .tex se pueden compilar en Overleaf. La instalación, la exportación y la simulación con SUMO se verificaron en Windows Server 2022. El instalador se distribuye sin firma digital.`
             });
             for (const file of fs.readdirSync('installer')) {
               await github.rest.repos.uploadReleaseAsset({
@@ -155,6 +155,7 @@ jobs:
                 data: fs.readFileSync(`installer/${file}`)
               });
             }
-            core.summary.addLink('Descargar instalador', release.data.html_url).write();
-
-
+            const published = await github.rest.repos.updateRelease({
+              ...context.repo, release_id: release.data.id, draft: false
+            });
+            await core.summary.addLink('Descargar instalador', published.data.html_url).write();

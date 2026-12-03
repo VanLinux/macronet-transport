@@ -2,9 +2,9 @@
 
 ## Para estudiantes
 
-1. Descargue `MacroNet-Transport-3.3.2-Windows-x64-Setup.exe` desde Releases.
+1. Descargue `MacroNet-Transport-3.4.0-Windows-x64-Setup.exe` desde Releases.
 2. Ejecútelo y siga el asistente. La instalación se realiza para su usuario.
-3. Abra **MacroNet Transport** desde el escritorio o Inicio.
+3. Abra **MacroNet Transport** desde su icono en el escritorio o en el menú Inicio.
 
 Incluye Python, las bibliotecas y SUMO. No necesita terminal, Python externo,
 SUMO externo ni conexión a Internet para usar los modelos. En microsimulación,
@@ -50,11 +50,12 @@ PATH el acceso a Python y SUMO externos y ejecuta el modo de comprobación del
 binario instalado. La prueba verifica la versión interna y de Windows, Qt, cuatro
 etapas, Wardrop, calibración, el Resumen y la exportación real de su informe ampliado,
 Excel/CSV/GraphML/LaTeX, `.mnet`, fuentes y una simulación real de 19 vehículos;
-finalmente desinstala sin borrar el ejercicio de prueba.
+también comprueba el icono de los accesos directos. Finalmente desinstala sin
+borrar el ejercicio de prueba.
 
 El artefacto `MacroNet-Windows-completo` contiene instalador y SHA256. Tras superar
 ambos trabajos desde `main` o una rama de preparación, se publica la versión
-`windows-v3.3.2`. Los resultados incluyen JSON y capturas del Resumen y la aplicación.
+`windows-v3.4.0`. Los resultados incluyen JSON y capturas del Resumen y la aplicación.
 Una publicación existente con el mismo código y archivos se conserva; el proceso
 rechaza sustituirla por otro código con el mismo número de versión.
 
@@ -69,7 +70,7 @@ py -3.12 -m venv .venv-build
 .\.venv-build\Scripts\python.exe packaging/windows/prepare.py
 .\.venv-build\Scripts\python.exe -m PyInstaller --clean --noconfirm packaging/windows/macronet.spec
 .\.venv-build\Scripts\python.exe packaging/windows/prepare.py --stage
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=3.3.2 packaging/windows/installer.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=3.4.0 packaging/windows/installer.iss
 ```
 
 El resultado está en `dist/installer/`. El instalador copia el paquete completo;
@@ -82,5 +83,3 @@ Cuando SUMO está instalado en una ruta con acentos, MacroNet copia sus esquemas
 XSD a la carpeta de ejecución y usa una ruta relativa ASCII para el proceso nativo.
 Así conserva la validación XML local sin depender de Internet ni de cambiar el
 nombre del usuario de Windows. Los resultados y sus nombres pueden conservar acentos.
-
-
