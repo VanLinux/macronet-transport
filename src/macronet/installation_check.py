@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 
-def check_installation(parent):
+def check_installation(parent, previous_project=None):
     import numpy as np
     import pandas as pd
     from PySide6.QtWidgets import QApplication, QFileDialog, QInputDialog, QMessageBox
@@ -19,6 +20,7 @@ def check_installation(parent):
     from macronet.sumo.runner import bundled_bin_directory, detect_tools, run_scenario
     from macronet.sumo.scenario import Node, Road, Settings
     from macronet.ui.appearance import FONT_DIRECTORY
+    from macronet.ui.fares_dialog import FaresDialog
     from macronet.ui.project_state import capture_document
 
     parent = Path(parent)
@@ -33,10 +35,35 @@ def check_installation(parent):
     QMessageBox.warning = failed_dialog
     app = QApplication.instance() or QApplication([])
     window = MainWindow()
+    expected_theme = os.environ.get("MACRONET_EXPECTED_THEME")
+    if expected_theme:
+        if window.appearance.mode != expected_theme:
+            raise RuntimeError("No se conservó la preferencia de apariencia.")
+        result["checks"].append("appearance_preference")
     initial_tabs = window.centralWidget()
     if initial_tabs.currentIndex() != 0 or initial_tabs.widget(5).export_button.isEnabled():
         raise RuntimeError("MacroNet debe abrir en Inicio sin calcular un caso ficticio.")
     result["checks"].append("blank_start")
+    if sys.platform == "win32":
+        from PySide6.QtNetwork import QSslSocket
+
+        from macronet.ui.about_dialog import AboutDialog
+
+        about = AboutDialog(window)
+        if about.update_button.text() != "Verificar actualización" or not QSslSocket.supportsSsl():
+            raise RuntimeError("El paquete instalado no puede verificar actualizaciones HTTPS.")
+        about.deleteLater()
+        result["checks"].append("update_checker_tls")
+
+    if previous_project:
+        previous = Path(previous_project)
+        original = previous.read_bytes()
+        if not window.open_project_path(previous):
+            raise RuntimeError("No se pudo abrir el ejercicio de la instalación anterior.")
+        if previous.read_bytes() != original:
+            raise RuntimeError("Se modificó el ejercicio anterior al abrirlo.")
+        result["checks"].append("previous_mnet_open")
+        window._dirty = False
     if not window._load_demonstration():
         raise RuntimeError("No se pudo cargar el caso demostrativo.")
     window.show()
@@ -48,6 +75,23 @@ def check_installation(parent):
         if widget.current_result is None:
             raise RuntimeError("Una etapa no calculó resultados.")
     result["checks"].append("four_stages_and_qt")
+    # El paquete instalado también debe aplicar tarifas y conservarlas en .mnet.
+    fares = FaresDialog(modal)
+    fares.mode.setCurrentIndex(1)
+    fares.scheme.setCurrentIndex(fares.scheme.findData("flat"))
+    fares.fixed.setValue(8.50)
+    fares.source.setCurrentIndex(fares.source.findData("estimated"))
+    fares.distances.item(0, 1).setText("10")
+    if fares.preview().od_results[0][1].alternatives[1].monetary_cost != 8.50:
+        raise RuntimeError("No se aplicó la tarifa plana.")
+    modal.fare_profiles = fares.profiles
+    fares.reject()
+    fares.deleteLater()
+    modal.calculate()
+    if modal.current_result.od_results[0][1].alternatives[1].monetary_cost != 8.50:
+        raise RuntimeError("La elección modal no recibió la tarifa.")
+    result["checks"].append("fares")
+
     assignment.method_selector.setCurrentIndex(assignment.method_selector.findData("ue"))
     assignment.calculate()
     if assignment.current_result is None:

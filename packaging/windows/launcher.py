@@ -9,14 +9,25 @@ from pathlib import Path
 
 
 def launch():
+    if sys.platform == "win32":
+        # El identificador permanece estable entre instaladores. Windows libera
+        # el handle al finalizar el proceso, también si termina inesperadamente.
+        import ctypes
+        from ctypes import wintypes
+
+        create_mutex = ctypes.windll.kernel32.CreateMutexW
+        create_mutex.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+        create_mutex.restype = wintypes.HANDLE
+        create_mutex(None, False, "MacroNetTransport-E867E23E-D3AD-4BE1-B249-ABF8243EAC60")
+
     multiprocessing.freeze_support()
     # Esta ruta permite verificar exactamente el ejecutable instalado en CI.
-    if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
+    if len(sys.argv) in (3, 4) and sys.argv[1] == "--self-test":
         report = Path(sys.argv[2]).resolve()
         try:
             from macronet.installation_check import check_installation
 
-            result = check_installation(report.parent)
+            result = check_installation(report.parent, sys.argv[3] if len(sys.argv) == 4 else None)
             result["ok"] = True
             code = 0
         except Exception:

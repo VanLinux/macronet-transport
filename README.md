@@ -6,7 +6,7 @@ El proyecto busca que el estudiante pueda observar el proceso completo, modifica
 
 ## Alcance actual
 
-La versión `3.4.0` (familia **3.x**) incluye:
+La versión `3.4.1` (familia **3.x**) incluye:
 
 1. Generación y atracción de viajes.
 2. Distribución de viajes.
@@ -146,11 +146,14 @@ de un ejercicio no ejecuta SUMO. La guía, supuestos y límites están en
 
 En [Releases](https://github.com/VanLinux/macronet-transport/releases) se publica
 el instalador completo de Windows 11 x64, una vez superada la construcción y
-verificación automática. Descargue el archivo `MacroNet-Transport-3.4.0-Windows-x64-Setup.exe`,
+verificación automática. Descargue el archivo `MacroNet-Transport-3.4.1-Windows-x64-Setup.exe`,
 ábralo y siga el asistente. El acceso directo inicia MacroNet sin terminal.
-La versión 3.4.0 incorpora la nueva pantalla de inicio, el caso demostrativo
-bajo demanda y el informe interpretativo. El instalador añade un icono propio
-al escritorio y al menú Inicio.
+Para actualizar, guarde su ejercicio, cierre MacroNet y ejecute el nuevo instalador
+sobre la instalación existente. No necesita desinstalar las versiones anteriores.
+En Ayuda → Acerca de → **Verificar actualización** puede consultar de forma
+voluntaria si hay una versión estable de Windows disponible. El programa no
+descarga ni ejecuta instaladores automáticamente. En Linux se sigue actualizando
+el código mediante Git.
 Incluye Python, sus bibliotecas y Eclipse SUMO 1.28.0; no necesita instalaciones
 adicionales ni Internet para calcular. SUMO se detecta dentro de MacroNet aunque
 ya exista otro motor en el equipo. No se modifica el PATH del sistema.

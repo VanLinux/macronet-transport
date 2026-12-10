@@ -3,11 +3,19 @@ name: Instalador Windows completo
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'build/windows-*']
+    branches: [main]
     paths:
       - 'src/**'
       - 'packaging/**'
       - 'pyproject.toml'
+      - 'tests/**'
+      - '.github/workflows/windows-installer.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'packaging/**'
+      - 'pyproject.toml'
+      - 'tests/**'
       - '.github/workflows/windows-installer.yml'
 
 permissions:
@@ -79,35 +87,84 @@ jobs:
           if-no-files-found: ignore
 
   installed-test:
-    name: Probar instalación y SUMO sin PATH externo
+    name: Probar instalación y SUMO (${{ matrix.case }})
     needs: build
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: limpia
+            tag: ''
+            previous: ''
+            default_path: true
+            sha256: ''
+          - case: desde-3.3.1-preview.3
+            tag: windows-v3.3.1-preview.3
+            previous: '3.3.1'
+            default_path: true
+            sha256: a7cb335e2697712f038fd2c56c3436e84d978f20007dd8acc775d9920be1c8b6
+          - case: desde-3.3.1-preview.4
+            tag: windows-v3.3.1-preview.4
+            previous: '3.3.1'
+            default_path: false
+            sha256: 4711f385fc16091d0c417e91dc74947ccc2ad64173d1d68c720ee8a398c77b24
+          - case: desde-3.3.2
+            tag: windows-v3.3.2
+            previous: '3.3.2'
+            default_path: false
+            sha256: 97b76fe11ac20a4a08b7670fea4a06b93bae9be3f5a0c7d91ab3838c0d36fd01
+          - case: desde-3.4.0
+            tag: windows-v3.4.0
+            previous: '3.4.0'
+            default_path: false
+            sha256: 3e73252a7569567ddf56ff07db3b72848b49207a4998b0ec71673dc6af7be17f
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: MacroNet-Windows-completo
           path: installer
-      - name: Instalar, calcular, simular y desinstalar
+      - name: Descargar instalador histórico verificado
+        if: matrix.tag != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ matrix.tag }}
+          OLD_VERSION: ${{ matrix.previous }}
+          OLD_SHA256: ${{ matrix.sha256 }}
+        run: |
+          $filename = "MacroNet-Transport-$env:OLD_VERSION-Windows-x64-Setup.exe"
+          gh release download $env:RELEASE_TAG --repo VanLinux/macronet-transport --pattern $filename --dir old-installer
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $actual = (Get-FileHash "old-installer/$filename" -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $env:OLD_SHA256) { throw 'El instalador histórico no coincide con su SHA256' }
+      - name: Instalar, actualizar, calcular, simular y desinstalar
         shell: pwsh
         run: |
           $installer = (Get-ChildItem installer/*.exe).FullName
           $project = Get-Content pyproject.toml -Raw
           $version = [regex]::Match($project, '(?m)^version = "([^"]+)"').Groups[1].Value
-          ./packaging/windows/test-install.ps1 -Installer $installer -ExpectedVersion $version
+          $params = @{ Installer = $installer; ExpectedVersion = $version }
+          if ('${{ matrix.previous }}') {
+            $params.PreviousInstaller = (Get-ChildItem old-installer/*.exe).FullName
+            $params.PreviousVersion = '${{ matrix.previous }}'
+          }
+          $params.DefaultPath = '${{ matrix.default_path }}' -eq 'true'
+          ./packaging/windows/test-install.ps1 @params
       - name: Conservar resultados de instalación
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Windows-installation-results
+          name: Windows-installation-results-${{ matrix.case }}
           path: installation-results/
           if-no-files-found: ignore
 
   publish:
     name: Publicar instalador completo
     needs: [build, installed-test]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/build/windows-'))
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -147,7 +204,13 @@ jobs:
             const release = await github.rest.repos.createRelease({
               ...context.repo, tag_name: tag, target_commitish: context.sha,
               name: `MacroNet Transport ${version} — Windows con SUMO`, draft: true,
-              body: `Instalador completo para Windows 11 x64. Incluye Python, bibliotecas y Eclipse SUMO 1.28.0. Descargue el archivo Setup.exe y abra MacroNet desde el icono del escritorio o del menú Inicio. Los informes .tex se pueden compilar en Overleaf. La instalación, la exportación y la simulación con SUMO se verificaron en Windows Server 2022. El instalador se distribuye sin firma digital.`
+              body: `Instalador completo para Windows 11 x64 con Python, bibliotecas y Eclipse SUMO 1.28.0.
+
+              **Actualización acumulativa:** guarde su trabajo, cierre MacroNet y ejecute el nuevo Setup.exe; no es necesario desinstalar la versión anterior. Se conserva la ruta de instalación y los ejercicios y resultados personales. En Ayuda → Acerca de puede verificar actualizaciones.
+
+              Incluye las correcciones de edición de tarifas. Pruebas automatizadas: instalación limpia y actualización directa desde 3.3.1 (preview.3 y preview.4), 3.3.2 y 3.4.0, incluidas rutas personalizadas, apertura de .mnet, cálculo, exportación y SUMO. Ejecutadas en Windows Server 2022; la revisión de escritorio en Windows 11 es independiente.
+
+              No incluye LaTeX: los informes .tex pueden compilarse en Overleaf. El instalador se distribuye sin firma digital; se adjunta SHA256SUMS.txt.`
             });
             for (const file of fs.readdirSync('installer')) {
               await github.rest.repos.uploadReleaseAsset({

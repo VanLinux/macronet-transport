@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
         python: ["3.11", "3.12", "3.14"]
     runs-on: ${{ matrix.os }}
     env:
@@ -23,7 +23,11 @@ jobs:
           cache: pip
       - name: Install Qt runtime libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+        run: |
+          ldconfig -p > /tmp/macronet-libraries.txt
+          if ! grep -q 'libEGL.so.1' /tmp/macronet-libraries.txt || ! grep -q 'libGL.so.1' /tmp/macronet-libraries.txt; then
+            sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+          fi
       - name: Install project
         run: python -m pip install -e ".[dev]"
       - name: Lint
@@ -36,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -48,7 +52,11 @@ jobs:
           cache: pip
       - name: Install Qt runtime libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+        run: |
+          ldconfig -p > /tmp/macronet-libraries.txt
+          if ! grep -q 'libEGL.so.1' /tmp/macronet-libraries.txt || ! grep -q 'libGL.so.1' /tmp/macronet-libraries.txt; then
+            sudo apt-get update && sudo apt-get install -y libegl1 libgl1
+          fi
       - name: Install project and optional SUMO engine
         run: python -m pip install -e ".[dev,sumo]"
       - name: Test with native SUMO

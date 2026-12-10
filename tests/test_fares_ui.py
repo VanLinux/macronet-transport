@@ -7,11 +7,22 @@ import os
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-from PySide6.QtCore import QEvent  # noqa: E402
-from PySide6.QtGui import QDesktopServices  # noqa: E402
-from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtGui import QDesktopServices, QWheelEvent  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import (  # noqa: E402
+    QApplication,
+    QFileDialog,
+    QMessageBox,
+    QPushButton,
+    QScrollArea,
+    QStyle,
+    QStyleOptionComboBox,
+    QStyleOptionSpinBox,
+)
 
 from macronet.application import MainWindow  # noqa: E402
+from macronet.domain.fares import SCHEMES, distance_csv  # noqa: E402
 from macronet.exporters import build_summary_tex  # noqa: E402
 from macronet.project import load_project  # noqa: E402
 from macronet.ui.about_dialog import CONTACT_EMAIL, ContactDialog  # noqa: E402
@@ -41,11 +52,127 @@ def test_dialog_preview_and_cancel_do_not_mutate_exercise(window):
     dialog.mode.setCurrentIndex(1)
     dialog.scheme.setCurrentIndex(dialog.scheme.findData("flat"))
     dialog.fixed.setValue(12)
+    dialog.source.setCurrentIndex(dialog.source.findData("estimated"))
+    dialog.provenance.setText("Medición provisional")
+    dialog.distances.item(0, 1).setText("10")
     preview = dialog.preview()
     assert preview.od_results[0][1].alternatives[1].monetary_cost == 12
     dialog.reject()
     assert capture_document(window.centralWidget()) == before
     dialog.deleteLater()
+
+
+def _wheel_down(widget):
+    position = widget.rect().center()
+    QApplication.sendEvent(widget, QWheelEvent(
+        QPointF(position), QPointF(widget.mapToGlobal(position)), QPoint(), QPoint(0, -120),
+        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase,
+        False,
+    ))
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_fares_mouse_and_keyboard_controls_without_wheel_edits(window, theme):
+    window.appearance.set_mode(theme)
+    dialog = FaresDialog(window.centralWidget().widget(3))
+    dialog.resize(940, 480)
+    dialog.show()
+    try:
+        QApplication.processEvents()
+        source = dialog.source
+        option = QStyleOptionComboBox()
+        source.initStyleOption(option)
+        arrow = source.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox, option, QStyle.SubControl.SC_ComboBoxArrow, source
+        )
+        for scheme in SCHEMES:
+            dialog.scheme.setCurrentIndex(dialog.scheme.findData(scheme))
+            source.setCurrentIndex(source.findData("network"))
+            assert source.isEnabled() and dialog.provenance.isEnabled()
+            assert dialog.distances.isEnabled()
+            QTest.mouseClick(source, Qt.MouseButton.LeftButton, pos=arrow.center())
+            assert source.view().isVisible()
+            QTest.keyClick(source.view(), Qt.Key.Key_Down)
+            QTest.keyClick(source.view(), Qt.Key.Key_Return)
+            assert not source.view().isVisible()
+            assert source.currentData() == "estimated"
+
+        for spin in (dialog.fixed, dialog.rate):
+            assert spin.isEnabled()  # Último esquema: mixta.
+            spin.setValue(8)
+            option = QStyleOptionSpinBox()
+            spin.initStyleOption(option)
+            for subcontrol, expected in (
+                (QStyle.SubControl.SC_SpinBoxUp, 8.5),
+                (QStyle.SubControl.SC_SpinBoxDown, 8),
+            ):
+                rect = spin.style().subControlRect(
+                    QStyle.ComplexControl.CC_SpinBox, option, subcontrol, spin
+                )
+                assert rect.width() >= 20
+                QTest.mouseClick(spin, Qt.MouseButton.LeftButton, pos=rect.center())
+                assert spin.value() == expected
+            spin.selectAll()
+            QTest.keyClicks(spin, "13" + spin.locale().decimalPoint() + "125")
+            spin.interpretText()
+            assert spin.value() == pytest.approx(13.125)
+
+        scroll = dialog.findChild(QScrollArea).verticalScrollBar()
+        for widget, get_value in (
+            (dialog.fixed.lineEdit(), dialog.fixed.value), (source, source.currentData)
+        ):
+            scroll.setValue(0)
+            previous = get_value()
+            _wheel_down(widget)
+            assert get_value() == previous
+            assert scroll.value() > 0
+    finally:
+        dialog.close()
+        dialog.deleteLater()
+
+
+def test_optional_distances_csv_and_mnet_roundtrip(window, monkeypatch, tmp_path):
+    modal = window.centralWidget().widget(3)
+    original = modal.current_result
+
+    def edit(dialog):
+        dialog.mode.setCurrentIndex(1)
+        csv_path = tmp_path / "distancias.csv"
+        rows = [["1", "2", "10", ""], *([[""] * 4] * 3)]
+        csv_path.write_text(distance_csv(dialog.names, rows), encoding="utf-8")
+        monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a: (str(csv_path), ""))
+        dialog._import_distances()  # También se pueden capturar datos en cálculo actual.
+        exported = tmp_path / "exportadas.csv"
+        monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *a: (str(exported), ""))
+        dialog._export_distances()
+        assert exported.read_text(encoding="utf-8-sig") == distance_csv(dialog.names, rows)
+        dialog.source.setCurrentIndex(dialog.source.findData("estimated"))
+        dialog.provenance.setText("Estimación a partir de centroides")
+        assert dialog.preview() == original
+        dialog.scheme.setCurrentIndex(dialog.scheme.findData("flat"))
+        dialog.fixed.setValue(8)
+        dialog.mode.setCurrentIndex(0)
+        dialog.distances.item(0, 1).setText("77")
+        dialog.mode.setCurrentIndex(1)
+        assert dialog.distances.item(0, 1).text() == "2"
+        assert dialog.distances.item(0, 2).text() == "10"
+        assert dialog.provenance.text() == "Estimación a partir de centroides"
+        preview = dialog.preview()
+        assert [od.alternatives[1].monetary_cost for od in preview.od_results[0]] == [8] * 4
+        dialog.accept()
+        return dialog.result()
+
+    monkeypatch.setattr(FaresDialog, "exec", edit)
+    modal._edit_fares()
+    path = tmp_path / "distancias.mnet"
+    assert window._write_project(path)
+    expected = capture_document(window.centralWidget())
+    assert window.open_project_path(path)
+    assert capture_document(window.centralWidget()) == expected
+    profiles = window.centralWidget().widget(3).fare_profiles
+    assert profiles[0]["distances"][0][1] == "77"
+    assert profiles[1]["distances"][0] == ["1", "2", "10", ""]
+    assert profiles[1]["distance_source"] == "estimated"
 
 
 def apply_tariff(modal, monkeypatch):
