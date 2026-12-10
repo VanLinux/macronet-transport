@@ -56,6 +56,7 @@ def fill(table, rows, *, readonly=False):
 class FaresDialog(QDialog):
     def __init__(self, modal):
         super().__init__(modal)
+        self.setObjectName("fareEditor")
         self.modal = modal
         self.names = list(modal._zone_names)
         self.profiles = copy.deepcopy(modal.fare_profiles) or [
@@ -90,6 +91,7 @@ class FaresDialog(QDialog):
         for spin in (self.fixed, self.rate):
             spin.setRange(0, 1e12)
             spin.setDecimals(6)
+            spin.setSingleStep(0.50)
         form.addRow("Esquema del modo", self.scheme)
         form.addRow("Tarifa plana / base (MXN)", self.fixed)
         form.addRow("Cargo por km (MXN/km)", self.rate)
@@ -126,7 +128,13 @@ class FaresDialog(QDialog):
         self.distances.setHorizontalHeaderLabels(self.names)
         self.distances.setVerticalHeaderLabels(self.names)
         self.distances.setMinimumHeight(230)
-        form_layout.addWidget(QLabel("Distancias del modo (km); incluya valores intrazonales"))
+        distance_note = QLabel(
+            "Distancias del modo (km), incluidas las intrazonales. "
+            "Puede guardarlas con cualquier esquema. Solo los esquemas por distancia "
+            "requieren un origen y una matriz completa para calcular."
+        )
+        distance_note.setWordWrap(True)
+        form_layout.addWidget(distance_note)
         form_layout.addWidget(self.distances)
         distance_actions = QHBoxLayout()
         for label, callback in (
@@ -247,8 +255,6 @@ class FaresDialog(QDialog):
         self.rate.setEnabled(scheme in ("per_km", "mixed"))
         for field in (self.bands, self.add_band, self.remove_band):
             field.setEnabled(scheme == "bands")
-        for field in (self.distances, self.source, self.provenance):
-            field.setEnabled(scheme in ("bands", "per_km", "mixed"))
 
     def snapshot(self):
         self._store()
@@ -350,7 +356,9 @@ class FaresDialog(QDialog):
         try:
             if Path(path).stat().st_size > 2 * 1024 * 1024:
                 raise ValueError("El CSV de distancias supera 2 MB.")
-            matrix = parse_distance_csv(Path(path).read_text(encoding="utf-8-sig"), self.names)
+            matrix = parse_distance_csv(
+                Path(path).read_text(encoding="utf-8-sig"), self.names, allow_blank=True
+            )
         except (OSError, UnicodeError, ValueError) as error:
             QMessageBox.warning(self, "Distancias no importadas", str(error))
             return

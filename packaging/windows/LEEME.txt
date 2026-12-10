@@ -7,6 +7,11 @@ No necesitas instalar otros programas ni utilizar la terminal.
 Después de instalar, abre MacroNet Transport desde el escritorio o Inicio.
 La instalación y el uso del programa funcionan sin conexión a Internet.
 
+Para actualizar, guarda tu ejercicio, cierra MacroNet y ejecuta el nuevo instalador.
+No necesitas desinstalar la versión anterior. Se conservará la carpeta de instalación.
+En Ayuda > Acerca de > Verificar actualización puedes consultar nuevas versiones.
+El programa solo abre la página de descarga oficial, si así lo deseas.
+
 En Microsimulación SUMO deja vacía la carpeta del motor y pulsa Comprobar SUMO.
 MacroNet detectará el motor incluido. Una carpeta elegida manualmente tiene prioridad.
 Los escenarios y sus resultados se guardan en la carpeta que elijas al ejecutar.

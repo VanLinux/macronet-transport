@@ -1,9 +1,10 @@
 """Apariencia neutral, tipografía Latin Modern y superficies claras/oscuras coherentes."""
 
+import sys
 from pathlib import Path
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from PySide6.QtCore import QEvent, QObject, QSize, Qt
+from PySide6.QtCore import QEvent, QObject, QSettings, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QPalette, QWheelEvent
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
@@ -141,7 +142,12 @@ class Appearance(QObject):
     def __init__(self, window):
         super().__init__(window)
         self.window = window
-        self.mode = "auto"
+        self.settings = (
+            QSettings("MacroNet Transport", "MacroNet Transport")
+            if sys.platform == "win32" else None
+        )
+        saved_mode = self.settings.value("appearance/mode", "auto") if self.settings else "auto"
+        self.mode = saved_mode if saved_mode in ("auto", "light", "dark") else "auto"
         app = QApplication.instance()
         install_font(app)
         app.styleHints().colorSchemeChanged.connect(self.apply)
@@ -149,6 +155,9 @@ class Appearance(QObject):
 
     def set_mode(self, mode):
         self.mode = mode
+        if self.settings is not None:
+            self.settings.setValue("appearance/mode", mode)
+            self.settings.sync()
         self.apply()
 
     def apply(self, *_args):
@@ -219,6 +228,11 @@ class Appearance(QObject):
             QPushButton#overviewLink:focus {{ background: {highlight}; }}
             QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {{ background: {base}; color: {text};
                 border: 1px solid {border}; border-radius: 3px; padding: 4px; min-height: 22px; }}
+            #fareEditor QDoubleSpinBox, #fareEditor QComboBox {{ min-height: 28px; }}
+            #fareEditor QDoubleSpinBox::up-button, #fareEditor QDoubleSpinBox::down-button,
+            #fareEditor QComboBox::drop-down {{ width: 24px; }}
+            #fareEditor QDoubleSpinBox:disabled, #fareEditor QTableView:disabled,
+            #fareEditor QPushButton:disabled {{ background: {window}; color: {disabled}; }}
             QComboBox QAbstractItemView {{ background: {base}; color: {text};
                 selection-background-color: {highlight}; selection-color: {text}; }}
             QTableView {{ background: {base}; alternate-background-color: {alternate};

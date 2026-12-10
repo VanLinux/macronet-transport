@@ -187,7 +187,8 @@ def distance_csv(names, distances=None):
     return output.getvalue()
 
 
-def parse_distance_csv(text, names):
+def parse_distance_csv(text, names, *, allow_blank=False):
+    """Lee la matriz OD en km, opcionalmente como borrador con celdas vacías."""
     rows = list(csv.reader(StringIO(text.lstrip("\ufeff"))))
     if not rows or rows[0] != ["Origen / destino (km)", *names] or len(rows) != len(names) + 1:
         raise ValueError("Use la plantilla de distancias en km con las mismas zonas y orden.")
@@ -196,6 +197,7 @@ def parse_distance_csv(text, names):
         if len(row) != len(names) + 1 or row[0] != names[i]:
             raise ValueError("Las filas de distancias no corresponden a las zonas del ejercicio.")
         for value in row[1:]:
-            decimal(value, "Distancia CSV (km)")
+            if not allow_blank or value.strip():
+                decimal(value, "Distancia CSV (km)")
         values.append(row[1:])
     return values

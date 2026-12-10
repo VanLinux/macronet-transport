@@ -1,5 +1,21 @@
 # Bitácora de versiones — MacroNet Transport
 
+## 3.4.1 — 2026-12-10
+
+- En el editor de tarifas, las flechas de base y cargo por kilómetro avanzan
+  en pasos de 0.50 MXN y 0.50 MXN/km. Se conserva la captura manual.
+- Todos los esquemas permiten editar y conservar el origen, la procedencia y
+  la matriz OD de distancias por modo, incluso al importar un CSV parcial.
+- La tarifa plana y el cálculo actual siguen sin depender de esa matriz.
+  Intervalos, por kilómetro y mixta mantienen su validación al calcular.
+- Windows: instalador acumulativo con la misma identidad y ruta; requiere cerrar
+  MacroNet, impide retrocesos desde los nuevos instaladores y conserva trabajos
+  y preferencias. Inventario SHA256 para retirar componentes obsoletos intactos.
+- Verificación voluntaria de actualizaciones estables en Acerca de, con consulta
+  asíncrona de GitHub Releases, plazo máximo y enlace a la descarga oficial.
+- Pruebas de actualización desde las publicaciones 3.3.1 (dos preliminares),
+  3.3.2 y 3.4.0, además de instalación limpia en Windows Server 2022.
+
 ## 3.4.0 — 2026-11-24
 
 - Inicio y alcance al estilo de HCNet, con metadatos, flujo de trabajo y límites.

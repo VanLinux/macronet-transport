@@ -151,6 +151,19 @@ def stage_distribution():
         for filename in ("LICENSE", "README.md", "CHANGELOG.md", "pyproject.toml"):
             archive.write(ROOT / filename, filename)
 
+    # Inventario de componentes propios, para limpiar solamente los archivos obsoletos
+    # e intactos en actualizaciones posteriores. No incluye archivos del usuario.
+    entries = []
+    for path in sorted(destination.rglob("*")):
+        if path.is_file() and path.name != "installed-files.txt":
+            with path.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            relative = str(path.relative_to(destination)).replace("/", "\\")
+            entries.append(f"{relative}|{digest}")
+    (destination / "installed-files.txt").write_text(
+        "\n".join(entries) + "\n", encoding="utf-8-sig"
+    )
+
 
 if __name__ == "__main__":
     if "--stage" in sys.argv:

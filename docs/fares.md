@@ -33,19 +33,23 @@ o no finitos. La tarifa cero sí permite representar un servicio gratuito.
 Ejemplo hipotético: hasta 5 km, 8 MXN; hasta 10 km, 12 MXN; sin límite, 25 MXN.
 Un viaje de 5 km cuesta 8; de 7.5 km, 12; de 10 km, 12; de más de 10 km, 25.
 La aplicación no redondea primero la distancia para decidir el intervalo.
+Las flechas de tarifa plana/base y cargo por km cambian el importe en pasos de
+0.50; puede escribir directamente un valor con mayor precisión.
 
 ## Distancias
 
-La tarifa plana no necesita distancias. Los otros tres esquemas requieren una
-matriz completa por modo y la selección de su origen: **Sobre la red** o
-**Estimación entre zonas**. El campo de fuente permite documentar método, fecha
-o procedencia. La matriz no se obtiene automáticamente de los tiempos, de la
-impedancia de distribución, de coordenadas ni de SUMO.
+El origen, la fuente y la matriz se pueden editar y conservar por modo con
+cualquier esquema. Tarifa plana y cálculo actual no usan esas distancias.
+Intervalos, por kilómetro y mixta requieren una matriz completa y un origen:
+**Sobre la red** o **Estimación entre zonas**. El campo de fuente permite
+documentar método, fecha o procedencia. La matriz no se obtiene automáticamente
+de los tiempos, de la impedancia de distribución, de coordenadas ni de SUMO.
 
 Use **Plantilla de distancias (.csv)** para obtener los encabezados y el orden
-de zonas. Complete todas las celdas con distancias no negativas en km, incluidas
-las intrazonales, y pulse **Importar distancias (.csv)**. El CSV utiliza coma como
-separador y admite números con punto decimal; una coma decimal debe ir dentro
+de zonas. Capture distancias no negativas en km, incluidas las intrazonales, y
+pulse **Importar distancias (.csv)**. Puede importar y exportar un borrador con
+celdas vacías; complételas antes de calcular con un esquema por distancia.
+El CSV utiliza coma como separador y admite punto decimal; una coma decimal debe ir dentro
 de una celda CSV entrecomillada. Unidades y orden se validan antes de sustituir
 la tabla. También se pueden capturar o exportar las distancias desde el diálogo.
 
