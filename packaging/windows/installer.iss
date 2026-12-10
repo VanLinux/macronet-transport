@@ -187,8 +187,12 @@ begin
          not SafeManagedFile(RelativeName) then continue;
       FullName := ExpandConstant('{app}\') + RelativeName;
       // No eliminar archivos modificados por el usuario ni carpetas completas.
-      if CompareText(GetSHA256OfFile(FullName), OldHash) = 0 then begin
-        if DeleteFile(FullName) then Log('Componente obsoleto retirado: ' + RelativeName);
+      try
+        if CompareText(GetSHA256OfFile(FullName), OldHash) = 0 then begin
+          if DeleteFile(FullName) then Log('Componente obsoleto retirado: ' + RelativeName);
+        end;
+      except
+        Log('Se conserva el archivo que no se pudo verificar: ' + RelativeName);
       end;
     end;
   finally

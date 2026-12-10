@@ -44,6 +44,17 @@ def check_installation(parent, previous_project=None):
     if initial_tabs.currentIndex() != 0 or initial_tabs.widget(5).export_button.isEnabled():
         raise RuntimeError("MacroNet debe abrir en Inicio sin calcular un caso ficticio.")
     result["checks"].append("blank_start")
+    if sys.platform == "win32":
+        from PySide6.QtNetwork import QSslSocket
+
+        from macronet.ui.about_dialog import AboutDialog
+
+        about = AboutDialog(window)
+        if about.update_button.text() != "Verificar actualización" or not QSslSocket.supportsSsl():
+            raise RuntimeError("El paquete instalado no puede verificar actualizaciones HTTPS.")
+        about.deleteLater()
+        result["checks"].append("update_checker_tls")
+
     if previous_project:
         previous = Path(previous_project)
         original = previous.read_bytes()
